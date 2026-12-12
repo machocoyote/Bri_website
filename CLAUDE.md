@@ -8,15 +8,21 @@ Static website + order management dashboard for **Be Flourished Florist** (beflo
 
 **Never use stock images anywhere on this site** — owner's explicit standing rule. Every photo must be a real photo of the business's own work (the `IMG_*.jpg` files in the repo root) or something the owner supplies. If a new image is needed and no existing real photo fits, ask the owner for one or offer to generate custom (clearly non-photographic) artwork rather than reaching for a stock photo host.
 
+**Use agents to work efficiently** — owner's standing instruction for multi-step/parallelizable work on this project (e.g. a security audit, independent research questions). The one exception: tight, cohesive visual/CSS work that needs a live screenshot-iterate-adjust loop (like the holiday theme's look and feel) is faster done directly, since a delegated agent can't share that feedback loop.
+
 ## Deployment
 
 Push to `main` on `machocoyote/Bri_website` → GitHub Pages auto-deploys to beflourishedflorals.com.  
 Development branch: `claude/floral-business-website-6fArg`.  
-Never push directly to main without user approval.
+Never push directly to main without user approval. When the owner says "make it live" / "push it live", that means: open a PR from the dev branch into `main` and merge it (triggers the Pages deploy), then restart the dev branch from the new `main` (squash merges mean the dev branch's old commits never show as merged by `git log`, so reset it to `main` rather than trying to fast-forward).
 
 ```bash
 git push -u origin claude/floral-business-website-6fArg
 ```
+
+**Creating/merging the PR**: the GitHub MCP server is retired for this org and `gh` porcelain (`gh pr ...`) / GraphQL are blocked in this environment — use `gh api` REST directly, e.g. `gh api repos/machocoyote/Bri_website/pulls -f title=... -f head=... -f base=main -f body=...` and `gh api repos/machocoyote/Bri_website/pulls/<n>/merge -X PUT -f merge_method=squash`.
+
+**Verifying a live deploy**: `beflourishedflorals.com` isn't on the Default environment's network allowlist. A personal environment named `Bri_website` (scope: personal, saved for this repo) already has it allowlisted — switch to it (or create it if missing) rather than trying raw `curl`/`WebFetch` against the Default environment, which will be refused.
 
 ## File structure
 
@@ -63,6 +69,7 @@ Every **December**, `holiday-effects.js` adds a `holiday-season` class to `<html
 - **Snow**: generated into `.snowfall` by JS, skipped entirely if `prefers-reduced-motion: reduce`.
 - **String lights**: static `.holiday-bulb` spans inside a `.holiday-lights-strip` container (hero + footer + feedback header), pure CSS animation, no JS needed to render.
 - **Restore point**: the pre-holiday site is tagged at commit `fc4295b5af280f2658381d8333a97dc18911b5ef` (before this redesign). To force the plain site back on permanently (rather than waiting for the automatic Jan 1 switch), remove the `holiday-theme.css` `<link>` and `holiday-effects.js` `<script>` tags from each HTML file, or `git checkout fc4295b5af280f2658381d8333a97dc18911b5ef -- index.html styles.css script.js feedback.html feedback.css feedback.js`.
+- **Dynamic effects** (layered on top of the above, same real photos, no structural changes): hero photo does a slow continuous Ken Burns zoom via `.hero::before` (color-tint gradients live on `.hero-overlay` instead, so they stay on top of the zooming photo); the hero tagline has an animated gold/cream shimmer (`background-clip: text`); twinkling `.holiday-sparkle` dust is generated into `.hero-petals` alongside the falling snow; `.btn-primary`/`.btn-outline` get a diagonal shine sweep on hover; `.gallery-item` gets a gold glow ring on hover; `.nav-logo` has a slow glow pulse; a confetti burst (`window.bfHolidayConfetti(container)`, defined in `holiday-effects.js`) fires from `script.js` when a holiday-season order is submitted successfully. All of it is disabled under `prefers-reduced-motion: reduce`.
 
 ## Security
 
