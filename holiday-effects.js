@@ -26,6 +26,35 @@
   window.__bfHolidayActive = active;
 })();
 
+// ── Confetti burst, called by script.js when a holiday-season order is
+//    submitted successfully. Self-guards on both the active flag and
+//    reduced-motion, so callers don't need to check either. ──
+window.bfHolidayConfetti = function (container) {
+  if (!window.__bfHolidayActive || !container) return;
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const burst = document.createElement('div');
+  burst.className = 'holiday-confetti-burst';
+  burst.setAttribute('aria-hidden', 'true');
+
+  const colors = ['#c9a05a', '#a3303c', '#1f4d3a', '#e8c888'];
+  for (let i = 0; i < 24; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const dist = 40 + Math.random() * 70;
+    const bit = document.createElement('span');
+    bit.className = 'holiday-confetti-bit';
+    bit.style.background = colors[i % colors.length];
+    bit.style.setProperty('--dx', (Math.cos(angle) * dist).toFixed(0) + 'px');
+    bit.style.setProperty('--dy', (Math.sin(angle) * dist - 15).toFixed(0) + 'px');
+    bit.style.animationDelay = (Math.random() * 0.15).toFixed(2) + 's';
+    burst.appendChild(bit);
+  }
+
+  if (!container.style.position) container.style.position = 'relative';
+  container.appendChild(burst);
+  setTimeout(function () { burst.remove(); }, 1800);
+};
+
 document.addEventListener('DOMContentLoaded', function () {
   if (!window.__bfHolidayActive) return;
 
@@ -67,4 +96,20 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   document.body.appendChild(snowfall);
+
+  // ── Twinkling sparkle dust over the hero — distinct from the falling
+  //    snow above: these stay put and fade in/out, for a fairy-dust feel ──
+  const petals = document.querySelector('.hero-petals');
+  if (petals) {
+    const sparkleCount = window.innerWidth < 600 ? 10 : 18;
+    for (let i = 0; i < sparkleCount; i++) {
+      const sparkle = document.createElement('span');
+      sparkle.className = 'holiday-sparkle';
+      sparkle.style.left = (Math.random() * 100).toFixed(1) + '%';
+      sparkle.style.top = (Math.random() * 100).toFixed(1) + '%';
+      sparkle.style.animationDuration = (2.2 + Math.random() * 1.4).toFixed(1) + 's';
+      sparkle.style.animationDelay = (Math.random() * -2.6).toFixed(1) + 's';
+      petals.appendChild(sparkle);
+    }
+  }
 });

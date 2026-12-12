@@ -59,6 +59,7 @@ form.addEventListener('submit', async e => {
     if (res.ok) {
       form.style.display = 'none';
       formSuccess.classList.add('show');
+      if (window.bfHolidayConfetti) window.bfHolidayConfetti(formSuccess);
     } else {
       throw new Error();
     }
