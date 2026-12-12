@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 Static website + order management dashboard for **Be Flourished Florist** (beflourishedflorals.com), hosted on GitHub Pages (branch: `main`, repo: `machocoyote/Bri_website`). No build step — vanilla HTML/CSS/JS only. No npm, no bundler.
 
+**Never use stock images anywhere on this site** — owner's explicit standing rule. Every photo must be a real photo of the business's own work (the `IMG_*.jpg` files in the repo root) or something the owner supplies. If a new image is needed and no existing real photo fits, ask the owner for one or offer to generate custom (clearly non-photographic) artwork rather than reaching for a stock photo host.
+
 ## Deployment
 
 Push to `main` on `machocoyote/Bri_website` → GitHub Pages auto-deploys to beflourishedflorals.com.  
