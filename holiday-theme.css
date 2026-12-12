@@ -1,0 +1,172 @@
+/* ============================================================
+   HOLIDAY SEASON THEME
+   Activated by holiday-effects.js adding "holiday-season" to <html>
+   every December, and automatically removed again come January —
+   nothing here applies outside that window. See CLAUDE.md.
+   ============================================================ */
+
+html.holiday-season {
+  --bg:        #0a1511;
+  --bg2:       #0f1f17;
+  --bg3:       #16281f;
+  --gold:      #c9a05a;
+  --gold-lt:   #e8c888;
+  --gold-dk:   #8a6a30;
+  --holiday-red:    #a3303c;
+  --holiday-red-lt: #c8505c;
+  --holiday-green:  #1f4d3a;
+  --holiday-ice:    #bfe3ea;
+  --border: rgba(200,160,90,0.3);
+}
+
+/* ── Content toggles ──
+   !important is intentional: these are utility toggles that must win
+   over any component's own `display` rule (e.g. .marquee-track span
+   sets display:inline-block on every span, holiday-only included). */
+.holiday-only         { display: none !important; }
+.evergreen-only       { display: inline !important; }
+.holiday-only-block   { display: none !important; }
+.evergreen-only-block { display: block !important; }
+
+html.holiday-season .holiday-only         { display: inline !important; }
+html.holiday-season .evergreen-only       { display: none !important; }
+html.holiday-season .holiday-only-block   { display: block !important; }
+html.holiday-season .evergreen-only-block { display: none !important; }
+
+/* ── Hero re-tint ── */
+html.holiday-season .hero {
+  background:
+    radial-gradient(ellipse at 70% 30%, rgba(31,77,58,0.75) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 80%, rgba(163,48,60,0.5) 0%, transparent 55%),
+    url('https://images.unsplash.com/photo-1487530811015-780780169993?w=1800&q=80') center/cover no-repeat;
+}
+
+html.holiday-season .hero-overlay {
+  background: linear-gradient(
+    to bottom,
+    rgba(6,14,10,0.6) 0%,
+    rgba(6,14,10,0.22) 40%,
+    rgba(6,14,10,0.82) 100%
+  );
+}
+
+html.holiday-season .petal {
+  background: var(--holiday-ice);
+  opacity: 0.16;
+}
+
+/* ── Marquee accent ── */
+html.holiday-season .marquee-wrap {
+  background: var(--holiday-green);
+}
+html.holiday-season .marquee-track span {
+  color: var(--cream);
+}
+html.holiday-season .marquee-dot {
+  color: rgba(245,237,228,0.45) !important;
+}
+
+/* ── String lights ── */
+.holiday-lights-strip {
+  display: none;
+}
+html.holiday-season .holiday-lights-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: absolute;
+  top: 62px; left: 0; right: 0;
+  height: 20px;
+  padding: 0 3%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+html.holiday-season .footer .holiday-lights-strip,
+html.holiday-season .fb-header .holiday-lights-strip {
+  position: relative;
+  top: 0;
+  height: 18px;
+  margin-bottom: 1rem;
+}
+
+html.holiday-season .fb-header {
+  position: relative;
+}
+
+.holiday-bulb {
+  width: 9px;
+  height: 13px;
+  margin-top: 3px;
+  border-radius: 50% 50% 45% 45%;
+  box-shadow: 0 0 6px 2px currentColor;
+  animation: bulbTwinkle 2.6s ease-in-out infinite;
+}
+
+.holiday-bulb:nth-child(4n+1) { color: #e8505c; animation-delay: 0s;    }
+.holiday-bulb:nth-child(4n+2) { color: #4fae6a; animation-delay: 0.45s; }
+.holiday-bulb:nth-child(4n+3) { color: #e8c75a; animation-delay: 0.9s;  }
+.holiday-bulb:nth-child(4n)   { color: #5ab7d6; animation-delay: 1.35s; }
+
+@keyframes bulbTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.9);  }
+  50%      { opacity: 1;    transform: scale(1.1);  }
+}
+
+/* ── Falling snow ── */
+.snowfall {
+  display: none;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 90;
+}
+html.holiday-season .snowfall { display: block; }
+
+.snowflake {
+  position: absolute;
+  top: -8%;
+  color: rgba(255,255,255,0.88);
+  animation-name: snowFall, snowDrift;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  will-change: transform;
+}
+
+.sf-sm { font-size: 0.7rem;  opacity: 0.55; }
+.sf-md { font-size: 1.05rem; opacity: 0.75; }
+.sf-lg { font-size: 1.4rem;  opacity: 0.95; }
+
+@keyframes snowFall {
+  0%   { transform: translateY(-10vh); }
+  100% { transform: translateY(110vh); }
+}
+@keyframes snowDrift {
+  0%, 100% { margin-left: 0; }
+  50%      { margin-left: 28px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake, .holiday-bulb { animation: none !important; }
+  .snowfall { display: none !important; }
+}
+
+/* ── Footer festive note ── */
+.holiday-footer-note {
+  text-align: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.95rem;
+  color: var(--gold-lt);
+  padding-top: 0.75rem;
+}
+
+/* ── Holiday service card accent ── */
+html.holiday-season .holiday-service-card {
+  border-color: var(--holiday-red-lt);
+}
+
+@media (max-width: 480px) {
+  .holiday-lights-strip { height: 16px; }
+  .holiday-bulb { width: 7px; height: 10px; }
+}
