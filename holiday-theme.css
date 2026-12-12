@@ -1,0 +1,321 @@
+/* ============================================================
+   HOLIDAY SEASON THEME
+   Activated by holiday-effects.js adding "holiday-season" to <html>
+   every December, and automatically removed again come January —
+   nothing here applies outside that window. See CLAUDE.md.
+   ============================================================ */
+
+html.holiday-season {
+  --bg:        #0a1511;
+  --bg2:       #0f1f17;
+  --bg3:       #16281f;
+  --gold:      #c9a05a;
+  --gold-lt:   #e8c888;
+  --gold-dk:   #8a6a30;
+  --holiday-red:    #a3303c;
+  --holiday-red-lt: #c8505c;
+  --holiday-green:  #1f4d3a;
+  --holiday-ice:    #bfe3ea;
+  --border: rgba(200,160,90,0.3);
+}
+
+/* ── Content toggles ──
+   !important is intentional: these are utility toggles that must win
+   over any component's own `display` rule (e.g. .marquee-track span
+   sets display:inline-block on every span, holiday-only included). */
+.holiday-only         { display: none !important; }
+.evergreen-only       { display: inline !important; }
+.holiday-only-block   { display: none !important; }
+.evergreen-only-block { display: block !important; }
+
+html.holiday-season .holiday-only         { display: inline !important; }
+html.holiday-season .evergreen-only       { display: none !important; }
+html.holiday-season .holiday-only-block   { display: block !important; }
+html.holiday-season .evergreen-only-block { display: none !important; }
+
+/* ── Hero re-tint ──
+   The photo moves to ::before (its own layer) so it can slowly zoom
+   (Ken Burns effect) independently of the color-tint gradients, which
+   move to .hero-overlay so they keep painting on top of the photo. */
+html.holiday-season .hero {
+  background: #0a1511;
+}
+
+html.holiday-season .hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: url('IMG_7362.jpg') center 25%/cover no-repeat;
+  animation: holidayHeroZoom 26s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+@keyframes holidayHeroZoom {
+  0%   { transform: scale(1); }
+  100% { transform: scale(1.1); }
+}
+
+html.holiday-season .hero-overlay {
+  background:
+    radial-gradient(ellipse at 70% 30%, rgba(31,77,58,0.75) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 80%, rgba(163,48,60,0.5) 0%, transparent 55%),
+    linear-gradient(
+      to bottom,
+      rgba(6,14,10,0.6) 0%,
+      rgba(6,14,10,0.22) 40%,
+      rgba(6,14,10,0.82) 100%
+    );
+}
+
+html.holiday-season .petal {
+  background: var(--holiday-ice);
+  opacity: 0.16;
+}
+
+/* ── Marquee accent ── */
+html.holiday-season .marquee-wrap {
+  background: var(--holiday-green);
+}
+html.holiday-season .marquee-track span {
+  color: var(--cream);
+}
+html.holiday-season .marquee-dot {
+  color: rgba(245,237,228,0.45) !important;
+}
+
+/* ── String lights ── */
+.holiday-lights-strip {
+  display: none;
+}
+html.holiday-season .holiday-lights-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  position: absolute;
+  top: 62px; left: 0; right: 0;
+  height: 20px;
+  padding: 0 3%;
+  z-index: 5;
+  pointer-events: none;
+}
+
+html.holiday-season .footer .holiday-lights-strip,
+html.holiday-season .fb-header .holiday-lights-strip {
+  position: relative;
+  top: 0;
+  height: 18px;
+  margin-bottom: 1rem;
+}
+
+html.holiday-season .fb-header {
+  position: relative;
+}
+
+.holiday-bulb {
+  width: 9px;
+  height: 13px;
+  margin-top: 3px;
+  border-radius: 50% 50% 45% 45%;
+  box-shadow: 0 0 6px 2px currentColor;
+  animation: bulbTwinkle 2.6s ease-in-out infinite;
+}
+
+.holiday-bulb:nth-child(4n+1) { color: #e8505c; animation-delay: 0s;    }
+.holiday-bulb:nth-child(4n+2) { color: #4fae6a; animation-delay: 0.45s; }
+.holiday-bulb:nth-child(4n+3) { color: #e8c75a; animation-delay: 0.9s;  }
+.holiday-bulb:nth-child(4n)   { color: #5ab7d6; animation-delay: 1.35s; }
+
+@keyframes bulbTwinkle {
+  0%, 100% { opacity: 0.45; transform: scale(0.9);  }
+  50%      { opacity: 1;    transform: scale(1.1);  }
+}
+
+/* ── Falling snow ── */
+.snowfall {
+  display: none;
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 90;
+}
+html.holiday-season .snowfall { display: block; }
+
+.snowflake {
+  position: absolute;
+  top: -8%;
+  color: rgba(255,255,255,0.88);
+  animation-name: snowFall, snowDrift;
+  animation-timing-function: linear, ease-in-out;
+  animation-iteration-count: infinite, infinite;
+  will-change: transform;
+}
+
+.sf-sm { font-size: 0.7rem;  opacity: 0.55; }
+.sf-md { font-size: 1.05rem; opacity: 0.75; }
+.sf-lg { font-size: 1.4rem;  opacity: 0.95; }
+
+@keyframes snowFall {
+  0%   { transform: translateY(-10vh); }
+  100% { transform: translateY(110vh); }
+}
+@keyframes snowDrift {
+  0%, 100% { margin-left: 0; }
+  50%      { margin-left: 28px; }
+}
+
+/* ── Shimmering gold tagline ── */
+html.holiday-season .hero-tagline.holiday-only-block {
+  background: linear-gradient(100deg, var(--gold) 20%, #fff6de 50%, var(--gold) 80%);
+  background-size: 220% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: fadeUp 1s 0.3s forwards, holidayShimmer 4s linear 1.3s infinite;
+}
+
+@keyframes holidayShimmer {
+  0%   { background-position: 200% center; }
+  100% { background-position: -200% center; }
+}
+
+/* ── Twinkling sparkle dust (generated by holiday-effects.js, separate from falling snow) ── */
+.holiday-sparkle {
+  position: absolute;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: #fff6de;
+  box-shadow: 0 0 6px 2px rgba(255,246,222,0.75);
+  opacity: 0;
+  pointer-events: none;
+  animation: holidaySparkleTwinkle 2.6s ease-in-out infinite;
+}
+
+@keyframes holidaySparkleTwinkle {
+  0%, 100% { opacity: 0;   transform: scale(0.6); }
+  50%      { opacity: 0.9; transform: scale(1.3); }
+}
+
+/* ── Button shine sweep ── */
+html.holiday-season .btn-primary,
+html.holiday-season .btn-outline {
+  position: relative;
+  overflow: hidden;
+}
+
+html.holiday-season .btn-primary::after,
+html.holiday-season .btn-outline::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -75%;
+  width: 45%;
+  height: 100%;
+  background: linear-gradient(115deg, transparent, rgba(255,255,255,0.55), transparent);
+  transform: skewX(-20deg);
+  transition: left 0.65s ease;
+  pointer-events: none;
+}
+
+html.holiday-season .btn-primary:hover::after,
+html.holiday-season .btn-outline:hover::after {
+  left: 125%;
+}
+
+/* ── Gallery holiday glow on hover (same real photos, festive accent) ── */
+html.holiday-season .gallery-item {
+  transition: box-shadow 0.4s ease;
+}
+
+html.holiday-season .gallery-item:hover {
+  box-shadow: 0 0 0 1px var(--gold-lt), 0 12px 32px rgba(0,0,0,0.5);
+}
+
+html.holiday-season .gallery-item::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 1px solid transparent;
+  box-shadow: inset 0 0 0 1px rgba(232,200,136,0);
+  transition: box-shadow 0.4s ease;
+  pointer-events: none;
+}
+
+html.holiday-season .gallery-item:hover::after {
+  box-shadow: inset 0 0 25px rgba(232,200,136,0.25);
+}
+
+/* ── Nav logo glow pulse ── */
+html.holiday-season .nav-logo {
+  animation: holidayLogoGlow 3.2s ease-in-out infinite;
+}
+
+@keyframes holidayLogoGlow {
+  0%, 100% { text-shadow: 0 0 4px rgba(201,160,90,0.3); }
+  50%      { text-shadow: 0 0 14px rgba(232,200,136,0.85); }
+}
+
+/* ── Confetti burst on successful holiday order submission ── */
+.holiday-confetti-burst {
+  position: absolute;
+  top: 2.5rem;
+  left: 50%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 20;
+}
+
+.holiday-confetti-bit {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  opacity: 1;
+  animation: holidayConfettiPop 1.1s ease-out forwards;
+}
+
+@keyframes holidayConfettiPop {
+  0%   { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--dx), var(--dy)) rotate(360deg); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .snowflake, .holiday-bulb, .holiday-sparkle { animation: none !important; }
+  .snowfall { display: none !important; }
+  html.holiday-season .hero::before { animation: none !important; }
+  html.holiday-season .hero-tagline.holiday-only-block {
+    animation: fadeUp 1s 0.3s forwards !important;
+    background: none;
+    -webkit-background-clip: initial;
+    background-clip: initial;
+    color: var(--gold);
+  }
+  html.holiday-season .nav-logo { animation: none !important; }
+  html.holiday-season .btn-primary::after,
+  html.holiday-season .btn-outline::after { display: none !important; }
+  .holiday-confetti-bit { animation: none !important; opacity: 0 !important; }
+}
+
+/* ── Footer festive note ── */
+.holiday-footer-note {
+  text-align: center;
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 0.95rem;
+  color: var(--gold-lt);
+  padding-top: 0.75rem;
+}
+
+/* ── Holiday service card accent ── */
+html.holiday-season .holiday-service-card {
+  border-color: var(--holiday-red-lt);
+}
+
+@media (max-width: 480px) {
+  .holiday-lights-strip { height: 16px; }
+  .holiday-bulb { width: 7px; height: 10px; }
+}

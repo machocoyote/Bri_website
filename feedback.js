@@ -39,6 +39,13 @@ form.addEventListener('submit', async e => {
     return;
   }
 
+  const photoInput = document.getElementById('reviewPhoto');
+  const photoFile  = photoInput.files[0];
+  if (photoFile && photoFile.size > 5 * 1024 * 1024) {
+    fbError.textContent = 'That photo is larger than 5MB. Please choose a smaller image.';
+    return;
+  }
+
   submitBtn.disabled = true;
   submitBtn.textContent = 'Submitting...';
   fbError.textContent = '';

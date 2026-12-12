@@ -3,16 +3,26 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://formspree.io; form-action 'self' https://formspree.io; base-uri 'self'; object-src 'none';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Share Your Experience | Be Flourished</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300;1,400&family=Lato:wght@300;400&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="feedback.css" />
+  <link rel="stylesheet" href="holiday-theme.css" />
+  <script src="holiday-effects.js"></script>
 </head>
 <body>
   <div class="fb-page">
 
     <header class="fb-header">
+      <div class="holiday-lights-strip" aria-hidden="true">
+        <span class="holiday-bulb"></span><span class="holiday-bulb"></span><span class="holiday-bulb"></span>
+        <span class="holiday-bulb"></span><span class="holiday-bulb"></span><span class="holiday-bulb"></span>
+        <span class="holiday-bulb"></span><span class="holiday-bulb"></span><span class="holiday-bulb"></span>
+        <span class="holiday-bulb"></span><span class="holiday-bulb"></span><span class="holiday-bulb"></span>
+      </div>
       <a href="/" class="fb-logo">Be Flourished</a>
       <p class="fb-logo-sub">Florist &bull; Greater Cleveland, Ohio</p>
     </header>
@@ -59,7 +69,7 @@
         <!-- Name field (hidden when anonymous) -->
         <div class="fb-group" id="nameGroup">
           <label class="fb-label" for="reviewerName">Your Name</label>
-          <input type="text" id="reviewerName" name="name" placeholder="First name or full name" />
+          <input type="text" id="reviewerName" name="name" placeholder="First name or full name" maxlength="80" />
         </div>
 
         <!-- Service dropdown -->
@@ -79,7 +89,7 @@
         <!-- Review text -->
         <div class="fb-group">
           <label class="fb-label" for="reviewMessage">Your Review *</label>
-          <textarea id="reviewMessage" name="message" rows="5"
+          <textarea id="reviewMessage" name="message" rows="5" maxlength="2000"
                     placeholder="Tell us about your experience..."
                     required></textarea>
         </div>
@@ -106,10 +116,11 @@
     </main>
 
     <footer class="fb-footer">
-      <p>&copy; 2026 Be Flourished Florist &bull; <a href="/">beflourishedflorals.com</a></p>
+      <p>&copy; 2026 Be Flourished Florist &bull; <a href="/">beflourishedflorals.com</a> &bull; <a href="/privacy.html">Privacy Policy</a></p>
     </footer>
   </div>
 
   <script src="feedback.js"></script>
+  <script src="cookie-consent.js"></script>
 </body>
 </html>

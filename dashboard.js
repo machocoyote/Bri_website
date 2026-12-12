@@ -4,12 +4,53 @@
 
 const DEFAULT_PASSWORD      = 'flourish2026';
 const STORAGE_KEY           = 'bf_orders';
-const PW_KEY                = 'bf_pw';
+const PW_KEY                = 'bf_pw';          // legacy plaintext key — migrated to PW_HASH_KEY on first load
+const PW_HASH_KEY           = 'bf_pw_hash';
 const REVIEWS_KEY           = 'bf_reviews';
 const JSONBIN_KEY_STORAGE   = 'bf_jsonbin_key';
 const JSONBIN_BIN_STORAGE   = 'bf_jsonbin_bin';
 const INQUIRIES_KEY         = 'bf_inquiries';
 const PAYMENT_SETTINGS_KEY  = 'bf_payment_settings';
+const LOGIN_ATTEMPTS_KEY    = 'bf_login_attempts';
+const LOGIN_LOCKOUT_KEY     = 'bf_login_lockout_until';
+const MAX_LOGIN_ATTEMPTS    = 5;
+const LOCKOUT_MS            = 60 * 1000;
+
+// SHA-256 hash, hex-encoded. Not a substitute for real server-side auth —
+// this is a client-only dashboard, so this only raises the bar above a
+// plaintext password sitting in localStorage.
+async function hashPassword(pw) {
+  const data = new TextEncoder().encode(pw);
+  const digest = await crypto.subtle.digest('SHA-256', data);
+  return Array.from(new Uint8Array(digest)).map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+async function ensurePasswordHash() {
+  if (localStorage.getItem(PW_HASH_KEY)) return;
+  const legacyPlaintext = localStorage.getItem(PW_KEY);
+  const hash = await hashPassword(legacyPlaintext || DEFAULT_PASSWORD);
+  localStorage.setItem(PW_HASH_KEY, hash);
+  localStorage.removeItem(PW_KEY);
+}
+
+function getLoginLockoutRemaining() {
+  const until = parseInt(localStorage.getItem(LOGIN_LOCKOUT_KEY) || '0', 10);
+  return Math.max(0, until - Date.now());
+}
+
+function recordFailedLogin() {
+  const attempts = parseInt(localStorage.getItem(LOGIN_ATTEMPTS_KEY) || '0', 10) + 1;
+  localStorage.setItem(LOGIN_ATTEMPTS_KEY, String(attempts));
+  if (attempts >= MAX_LOGIN_ATTEMPTS) {
+    localStorage.setItem(LOGIN_LOCKOUT_KEY, String(Date.now() + LOCKOUT_MS));
+    localStorage.setItem(LOGIN_ATTEMPTS_KEY, '0');
+  }
+}
+
+function clearLoginAttempts() {
+  localStorage.removeItem(LOGIN_ATTEMPTS_KEY);
+  localStorage.removeItem(LOGIN_LOCKOUT_KEY);
+}
 
 let orders          = [];
 let reviews         = [];
@@ -30,7 +71,7 @@ function init() {
   reviews         = JSON.parse(localStorage.getItem(REVIEWS_KEY)          || '[]');
   inquiries       = JSON.parse(localStorage.getItem(INQUIRIES_KEY)        || '[]');
   paymentSettings = JSON.parse(localStorage.getItem(PAYMENT_SETTINGS_KEY) || '{}');
-  if (!localStorage.getItem(PW_KEY)) localStorage.setItem(PW_KEY, DEFAULT_PASSWORD);
+  ensurePasswordHash();
   initJsonbinSettings();
   initPaymentSettings();
   if (sessionStorage.getItem('bf_auth') === '1') showApp();
@@ -82,16 +123,30 @@ function showConfirm(message, confirmText = 'Delete') {
 // ============================================================
 //  AUTH
 // ============================================================
-document.getElementById('loginForm').addEventListener('submit', e => {
+document.getElementById('loginForm').addEventListener('submit', async e => {
   e.preventDefault();
   const pw  = document.getElementById('loginPassword').value;
   const err = document.getElementById('loginError');
-  if (pw === localStorage.getItem(PW_KEY)) {
+
+  const remaining = getLoginLockoutRemaining();
+  if (remaining > 0) {
+    err.textContent = `Too many attempts. Try again in ${Math.ceil(remaining / 1000)}s.`;
+    return;
+  }
+
+  await ensurePasswordHash();
+  const enteredHash = await hashPassword(pw);
+  if (enteredHash === localStorage.getItem(PW_HASH_KEY)) {
+    clearLoginAttempts();
     sessionStorage.setItem('bf_auth', '1');
     err.textContent = '';
     showApp();
   } else {
-    err.textContent = 'Incorrect password. Try again.';
+    recordFailedLogin();
+    const nowLocked = getLoginLockoutRemaining();
+    err.textContent = nowLocked > 0
+      ? `Too many attempts. Try again in ${Math.ceil(nowLocked / 1000)}s.`
+      : 'Incorrect password. Try again.';
     document.getElementById('loginPassword').select();
   }
 });
@@ -187,6 +242,16 @@ function fmtMoney(n) {
 
 function badgeClass(status) { return 'badge badge-' + status.replace(/\s+/g, '-'); }
 
+function escHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function daysUntil(dateStr) {
   if (!dateStr) return null;
   const today = new Date(); today.setHours(0,0,0,0);
@@ -246,10 +311,10 @@ function renderOverview() {
     recentEl.innerHTML = recent.map(o => `
       <div class="recent-item" data-id="${o.id}">
         <div>
-          <div class="recent-name">${o.customerName}</div>
-          <div class="recent-service">${o.service || '—'}</div>
+          <div class="recent-name">${escHtml(o.customerName)}</div>
+          <div class="recent-service">${escHtml(o.service) || '—'}</div>
         </div>
-        <span class="${badgeClass(o.status)}">${o.status}</span>
+        <span class="${badgeClass(o.status)}">${escHtml(o.status)}</span>
       </div>`).join('');
     recentEl.querySelectorAll('.recent-item').forEach(el => {
       el.addEventListener('click', () => openDetail(el.dataset.id));
@@ -274,8 +339,8 @@ function renderOverview() {
       return `
         <div class="upcoming-item" data-id="${o.id}">
           <div>
-            <div class="recent-name">${o.customerName}${urgency}</div>
-            <div class="recent-service">${o.service || '—'}</div>
+            <div class="recent-name">${escHtml(o.customerName)}${urgency}</div>
+            <div class="recent-service">${escHtml(o.service) || '—'}</div>
           </div>
           <div class="upcoming-date">${fmtShort(o.eventDate)}</div>
         </div>`;
@@ -363,12 +428,12 @@ function renderOrders() {
     return `
       <tr data-id="${o.id}" class="${rowClass}">
         <td>
-          <div class="td-name">${o.customerName}</div>
-          <div class="td-phone">${o.customerPhone || ''}</div>
+          <div class="td-name">${escHtml(o.customerName)}</div>
+          <div class="td-phone">${escHtml(o.customerPhone)}</div>
         </td>
-        <td class="td-service">${o.service || '—'}</td>
+        <td class="td-service">${escHtml(o.service) || '—'}</td>
         <td class="td-date">${fmt(o.eventDate)}${urgencyPill}</td>
-        <td>${o.source || '—'}</td>
+        <td>${escHtml(o.source) || '—'}</td>
         <td class="td-price">${fmtMoney(o.totalPrice)}</td>
         <td class="td-deposit">
           <span class="paid-pill ${o.depositPaid ? 'yes' : 'no'}">
@@ -380,7 +445,7 @@ function renderOrders() {
             ${o.balancePaid ? '&#10003; Paid' : fmtMoney(balance)}
           </span>
         </td>
-        <td><span class="${badgeClass(o.status)}">${o.status}</span></td>
+        <td><span class="${badgeClass(o.status)}">${escHtml(o.status)}</span></td>
         <td><button class="action-btn" data-id="${o.id}">View</button></td>
       </tr>`;
   }).join('');
@@ -429,7 +494,7 @@ function renderCalendar() {
     const isToday  = new Date(calYear, calMonth, d).getTime() === today.getTime();
     const dayOrders = orders.filter(o => o.eventDate === dateStr && o.status !== 'Cancelled');
     const events   = dayOrders.map(o =>
-      `<span class="cal-event ${o.status.replace(/\s+/g,'-')}" data-id="${o.id}">${o.customerName}</span>`
+      `<span class="cal-event ${o.status.replace(/\s+/g,'-')}" data-id="${o.id}">${escHtml(o.customerName)}</span>`
     ).join('');
     html += `<div class="cal-day${isToday?' today':''}"><div class="cal-day-num">${d}</div>${events}</div>`;
   }
@@ -572,7 +637,7 @@ function openDetail(id) {
   const o = orders.find(x => x.id === id);
   if (!o) return;
   detailBackdrop.dataset.orderId = id;
-  document.getElementById('detailName').textContent = o.customerName;
+  document.getElementById('detailName').textContent = o.customerName || '';
 
   const days    = daysUntil(o.eventDate);
   const balance = (parseFloat(o.totalPrice) || 0) - (parseFloat(o.depositAmount) || 0);
@@ -595,20 +660,20 @@ function openDetail(id) {
     <hr class="detail-divider" />
     <div class="detail-row">
       <div class="detail-label">Phone</div>
-      <div class="detail-value"><a href="tel:${o.customerPhone}" style="color:var(--gold-lt)">${o.customerPhone || '—'}</a></div>
+      <div class="detail-value"><a href="tel:${encodeURIComponent(o.customerPhone || '')}" style="color:var(--gold-lt)">${escHtml(o.customerPhone) || '—'}</a></div>
     </div>
     <div class="detail-row">
       <div class="detail-label">Email</div>
-      <div class="detail-value"><a href="mailto:${o.customerEmail}" style="color:var(--gold-lt)">${o.customerEmail || '—'}</a></div>
+      <div class="detail-value"><a href="mailto:${encodeURIComponent(o.customerEmail || '')}" style="color:var(--gold-lt)">${escHtml(o.customerEmail) || '—'}</a></div>
     </div>
     <div class="detail-row">
       <div class="detail-label">Source</div>
-      <div class="detail-value">${o.source || '—'}</div>
+      <div class="detail-value">${escHtml(o.source) || '—'}</div>
     </div>
     <hr class="detail-divider" />
     <div class="detail-row">
       <div class="detail-label">Service</div>
-      <div class="detail-value">${o.service || '—'}</div>
+      <div class="detail-value">${escHtml(o.service) || '—'}</div>
     </div>
     <div class="detail-row">
       <div class="detail-label">Event Date</div>
@@ -616,15 +681,15 @@ function openDetail(id) {
     </div>
     <div class="detail-row">
       <div class="detail-label">Color Palette</div>
-      <div class="detail-value">${o.colorPalette || '—'}</div>
+      <div class="detail-value">${escHtml(o.colorPalette) || '—'}</div>
     </div>
     <div class="detail-row">
       <div class="detail-label">Flower Preferences</div>
-      <div class="detail-value">${o.flowerPrefs || '—'}</div>
+      <div class="detail-value">${escHtml(o.flowerPrefs) || '—'}</div>
     </div>
     <div class="detail-row">
       <div class="detail-label">Delivery Address</div>
-      <div class="detail-value">${o.deliveryAddress || '—'}</div>
+      <div class="detail-value">${escHtml(o.deliveryAddress) || '—'}</div>
     </div>
     <hr class="detail-divider" />
     <div class="detail-row">
@@ -643,7 +708,7 @@ function openDetail(id) {
     <hr class="detail-divider" />
     <div class="detail-row">
       <div class="detail-label">Notes</div>
-      <div class="detail-value" style="white-space:pre-line">${o.notes}</div>
+      <div class="detail-value" style="white-space:pre-line">${escHtml(o.notes)}</div>
     </div>` : ''}
     <hr class="detail-divider" />
     <div class="detail-row">
@@ -698,20 +763,24 @@ function closeDetail() { detailBackdrop.classList.remove('open'); }
 // ============================================================
 //  SETTINGS
 // ============================================================
-document.getElementById('passwordForm').addEventListener('submit', e => {
+document.getElementById('passwordForm').addEventListener('submit', async e => {
   e.preventDefault();
   const msg = document.getElementById('pwMsg');
   const cur = document.getElementById('currentPw').value;
   const nw  = document.getElementById('newPw').value;
   const cnf = document.getElementById('confirmPw').value;
 
-  if (cur !== localStorage.getItem(PW_KEY)) {
+  const curHash = await hashPassword(cur);
+  if (curHash !== localStorage.getItem(PW_HASH_KEY)) {
     msg.textContent = 'Current password is incorrect.'; msg.className = 'pw-msg error'; return;
+  }
+  if (nw.length < 8) {
+    msg.textContent = 'New password must be at least 8 characters.'; msg.className = 'pw-msg error'; return;
   }
   if (nw !== cnf) {
     msg.textContent = 'New passwords do not match.'; msg.className = 'pw-msg error'; return;
   }
-  localStorage.setItem(PW_KEY, nw);
+  localStorage.setItem(PW_HASH_KEY, await hashPassword(nw));
   msg.textContent = 'Password updated!'; msg.className = 'pw-msg success';
   showToast('Password updated successfully.');
   document.getElementById('passwordForm').reset();
@@ -840,11 +909,11 @@ function renderReviews() {
     .map(r => `
       <div class="review-card ${r.approved ? 'approved' : 'pending'}" data-id="${r.id}">
         <div class="rv-card-header">
-          <span class="rv-card-name">${r.anonymous ? 'Anonymous' : (r.customerName || 'Unknown')}</span>
+          <span class="rv-card-name">${r.anonymous ? 'Anonymous' : (escHtml(r.customerName) || 'Unknown')}</span>
           <span class="rv-card-stars">${'★'.repeat(r.rating || 0)}${'☆'.repeat(5 - (r.rating || 0))}</span>
         </div>
-        <div class="rv-card-meta">${r.service || 'General'} · ${r.date || '—'}</div>
-        <div class="rv-card-text">${r.text || ''}</div>
+        <div class="rv-card-meta">${escHtml(r.service) || 'General'} · ${escHtml(r.date) || '—'}</div>
+        <div class="rv-card-text">${escHtml(r.text)}</div>
         <div class="rv-card-status">
           ${r.approved
             ? '<span class="rv-verified-badge">&#10003; Published</span>'
@@ -1193,15 +1262,15 @@ function renderInquiries() {
   container.innerHTML = list.map(i => `
     <div class="inquiry-card status-${i.status}" data-id="${i.id}">
       <div class="inq-card-header">
-        <span class="inq-card-name">${i.name}</span>
-        <span class="inq-status-badge inq-status-${i.status}">${i.status}</span>
+        <span class="inq-card-name">${escHtml(i.name)}</span>
+        <span class="inq-status-badge inq-status-${i.status}">${escHtml(i.status)}</span>
       </div>
-      <div class="inq-card-service">${i.service || 'General inquiry'}${i.eventDate ? ' &middot; ' + fmt(i.eventDate) : ''}${i.budget ? ' &middot; ' + i.budget : ''}</div>
-      ${i.message ? `<div class="inq-card-meta">${i.message.length > 100 ? i.message.slice(0, 100) + '…' : i.message}</div>` : ''}
+      <div class="inq-card-service">${escHtml(i.service) || 'General inquiry'}${i.eventDate ? ' &middot; ' + fmt(i.eventDate) : ''}${i.budget ? ' &middot; ' + escHtml(i.budget) : ''}</div>
+      ${i.message ? `<div class="inq-card-meta">${escHtml(i.message.length > 100 ? i.message.slice(0, 100) + '…' : i.message)}</div>` : ''}
       <div class="inq-card-contact">
-        ${i.phone ? `<a href="tel:${i.phone}" onclick="event.stopPropagation()">${i.phone}</a>` : ''}
+        ${i.phone ? `<a href="tel:${encodeURIComponent(i.phone)}" onclick="event.stopPropagation()">${escHtml(i.phone)}</a>` : ''}
         ${i.phone && i.email ? ' &middot; ' : ''}
-        ${i.email ? `<a href="mailto:${i.email}" onclick="event.stopPropagation()">${i.email}</a>` : ''}
+        ${i.email ? `<a href="mailto:${encodeURIComponent(i.email)}" onclick="event.stopPropagation()">${escHtml(i.email)}</a>` : ''}
       </div>
     </div>`).join('');
 

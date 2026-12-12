@@ -214,6 +214,21 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 480px) {
   .banner-countdown { display: none; }
+  .banner-occasion {
+    font-size: 0.85rem;
+    flex-shrink: 1;
+    min-width: 0;
+  }
+  .banner-cta {
+    flex-shrink: 0;
+    font-size: 0.6rem;
+    padding: 0.3rem 0.7rem;
+    letter-spacing: 0.08em;
+    max-width: 120px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 }
 
 /* ============================================================
@@ -344,7 +359,7 @@ a { color: inherit; text-decoration: none; }
   background:
     radial-gradient(ellipse at 70% 30%, rgba(80,20,10,0.7) 0%, transparent 60%),
     radial-gradient(ellipse at 20% 80%, rgba(60,15,10,0.5) 0%, transparent 55%),
-    url('https://images.unsplash.com/photo-1487530811015-780780169993?w=1800&q=80') center/cover no-repeat;
+    url('IMG_7362.jpg') center 25%/cover no-repeat;
 }
 
 .hero-overlay {
@@ -1320,3 +1335,50 @@ a { color: inherit; text-decoration: none; }
   .mdn-header { flex-wrap: wrap; gap: 0.4rem; }
   .mdn-title { font-size: 1rem; }
 }
+
+/* ============================================================
+   COOKIE / PRIVACY NOTICE
+   ============================================================ */
+.cookie-notice {
+  position: fixed;
+  left: 1rem; right: 1rem; bottom: 1rem;
+  z-index: 200;
+  max-width: 560px;
+  margin: 0 auto;
+  background: var(--bg3);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 1rem 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+  box-shadow: 0 10px 40px rgba(0,0,0,0.45);
+  transform: translateY(20px);
+  opacity: 0;
+  transition: transform 0.4s ease, opacity 0.4s ease;
+}
+.cookie-notice.show { transform: translateY(0); opacity: 1; }
+.cookie-notice p {
+  flex: 1;
+  min-width: 200px;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--cream-dk);
+}
+.cookie-notice a { color: var(--gold-lt); text-decoration: underline; }
+.cookie-notice-btn {
+  flex-shrink: 0;
+  padding: 0.55rem 1.3rem;
+  background: var(--gold);
+  color: var(--bg);
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  border-radius: 3px;
+  transition: background 0.2s;
+}
+.cookie-notice-btn:hover { background: var(--gold-lt); }

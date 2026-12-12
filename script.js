@@ -59,6 +59,7 @@ form.addEventListener('submit', async e => {
     if (res.ok) {
       form.style.display = 'none';
       formSuccess.classList.add('show');
+      if (window.bfHolidayConfetti) window.bfHolidayConfetti(formSuccess);
     } else {
       throw new Error();
     }
@@ -236,6 +237,11 @@ const HOLIDAYS = [
   });
 })();
 
+// Tracks whichever holiday (if any) is currently showing a payment notice,
+// so the post-submit success message can reference it instead of a
+// hardcoded holiday name. Null when no holiday order window is active.
+let activeNoticeHoliday = null;
+
 function initHolidayNotice() {
   const el = document.getElementById('holidayNotice');
   if (!el) return;
@@ -265,11 +271,25 @@ function initHolidayNotice() {
           </p>
         </div>`;
       el.style.display = 'block';
+      activeNoticeHoliday = h;
       return;
     }
   }
 }
 initHolidayNotice();
+
+// Populate the post-submit success message's payment reminder — only
+// shown when a holiday order window is actually active, and always
+// reflects whichever holiday that is (never hardcoded).
+(function initSuccessPaymentReminder() {
+  const el = document.getElementById('successPaymentReminder');
+  if (!el || !activeNoticeHoliday) return;
+  el.innerHTML = `
+    <strong>🌸 ${activeNoticeHoliday.name} reminder:</strong> To confirm your order, please send payment to:<br>
+    <a href="PAYMENT_LINK_HERE" class="mdn-pay-link">PAYMENT_LINK_HERE</a><br>
+    <span style="font-size:0.82rem;opacity:0.75">Your arrangement is not reserved until payment is received.</span>`;
+  el.style.display = 'block';
+})();
 
 // Smooth scroll for all anchor links
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
