@@ -65,12 +65,20 @@ let searchQuery     = '';
 let editingId       = null;
 let editingInquiryId = null;
 
+// Parses a localStorage value that's expected to be JSON, falling back to
+// `fallback` if it's missing or corrupted instead of throwing and taking
+// the whole dashboard down with it.
+function safeJsonParse(raw, fallback) {
+  try { return raw ? JSON.parse(raw) : fallback; }
+  catch { return fallback; }
+}
+
 // ── Init ──
 function init() {
-  orders          = JSON.parse(localStorage.getItem(STORAGE_KEY)          || '[]');
-  reviews         = JSON.parse(localStorage.getItem(REVIEWS_KEY)          || '[]');
-  inquiries       = JSON.parse(localStorage.getItem(INQUIRIES_KEY)        || '[]');
-  paymentSettings = JSON.parse(localStorage.getItem(PAYMENT_SETTINGS_KEY) || '{}');
+  orders          = safeJsonParse(localStorage.getItem(STORAGE_KEY), []);
+  reviews         = safeJsonParse(localStorage.getItem(REVIEWS_KEY), []);
+  inquiries       = safeJsonParse(localStorage.getItem(INQUIRIES_KEY), []);
+  paymentSettings = safeJsonParse(localStorage.getItem(PAYMENT_SETTINGS_KEY), {});
   ensurePasswordHash();
   initJsonbinSettings();
   initPaymentSettings();
@@ -85,7 +93,7 @@ function showToast(message, type = 'success') {
   const toast = document.createElement('div');
   const icons = { success: '✓', error: '✕', info: 'ℹ' };
   toast.className = `toast toast-${type}`;
-  toast.innerHTML = `<span class="toast-icon">${icons[type] || '✓'}</span><span>${message}</span>`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type] || '✓'}</span><span>${escHtml(message)}</span>`;
   container.appendChild(toast);
   requestAnimationFrame(() => { requestAnimationFrame(() => toast.classList.add('show')); });
   setTimeout(() => {
@@ -240,7 +248,16 @@ function fmtMoney(n) {
   return '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
-function badgeClass(status) { return 'badge badge-' + status.replace(/\s+/g, '-'); }
+// Turns arbitrary data (order/review/inquiry status, etc.) into a safe CSS
+// class token — used anywhere such a value is interpolated into a class
+// attribute, so a crafted value (e.g. from an imported backup file) can't
+// break out of the attribute the way HTML-escaping alone wouldn't prevent
+// for a class context.
+function safeClassToken(str) {
+  return String(str).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'none';
+}
+
+function badgeClass(status) { return 'badge badge-' + safeClassToken(status); }
 
 function escHtml(str) {
   if (str === null || str === undefined) return '';
@@ -309,7 +326,7 @@ function renderOverview() {
       </div>`;
   } else {
     recentEl.innerHTML = recent.map(o => `
-      <div class="recent-item" data-id="${o.id}">
+      <div class="recent-item" data-id="${escHtml(o.id)}">
         <div>
           <div class="recent-name">${escHtml(o.customerName)}</div>
           <div class="recent-service">${escHtml(o.service) || '—'}</div>
@@ -337,7 +354,7 @@ function renderOverview() {
                     : d === 1 ? '<span class="urgency-pill urgency-tomorrow">Tomorrow</span>'
                     : d <= 5  ? `<span class="urgency-pill urgency-soon">In ${d} days</span>` : '';
       return `
-        <div class="upcoming-item" data-id="${o.id}">
+        <div class="upcoming-item" data-id="${escHtml(o.id)}">
           <div>
             <div class="recent-name">${escHtml(o.customerName)}${urgency}</div>
             <div class="recent-service">${escHtml(o.service) || '—'}</div>
@@ -426,7 +443,7 @@ function renderOrders() {
       : '';
 
     return `
-      <tr data-id="${o.id}" class="${rowClass}">
+      <tr data-id="${escHtml(o.id)}" class="${rowClass}">
         <td>
           <div class="td-name">${escHtml(o.customerName)}</div>
           <div class="td-phone">${escHtml(o.customerPhone)}</div>
@@ -446,7 +463,7 @@ function renderOrders() {
           </span>
         </td>
         <td><span class="${badgeClass(o.status)}">${escHtml(o.status)}</span></td>
-        <td><button class="action-btn" data-id="${o.id}">View</button></td>
+        <td><button class="action-btn" data-id="${escHtml(o.id)}">View</button></td>
       </tr>`;
   }).join('');
 
@@ -494,7 +511,7 @@ function renderCalendar() {
     const isToday  = new Date(calYear, calMonth, d).getTime() === today.getTime();
     const dayOrders = orders.filter(o => o.eventDate === dateStr && o.status !== 'Cancelled');
     const events   = dayOrders.map(o =>
-      `<span class="cal-event ${o.status.replace(/\s+/g,'-')}" data-id="${o.id}">${escHtml(o.customerName)}</span>`
+      `<span class="cal-event ${safeClassToken(o.status)}" data-id="${escHtml(o.id)}">${escHtml(o.customerName)}</span>`
     ).join('');
     html += `<div class="cal-day${isToday?' today':''}"><div class="cal-day-num">${d}</div>${events}</div>`;
   }
@@ -719,7 +736,7 @@ function openDetail(id) {
     <div class="payment-section">
       <div class="payment-status-row">
         <div>
-          <span class="payment-status-pill pmt-${o.paymentStatus || 'unpaid'}">
+          <span class="payment-status-pill pmt-${safeClassToken(o.paymentStatus || 'unpaid')}">
             ${o.paymentStatus === 'Paid' ? '&#10003; Paid' : o.paymentStatus === 'Requested' ? '&#8987; Requested' : '&#9675; Unpaid'}
           </span>
         </div>
@@ -798,7 +815,13 @@ document.getElementById('exportBtn').addEventListener('click', () => {
     o.balancePaid ? 'Yes' : 'No',
     o.status, o.notes,
     new Date(o.createdAt).toLocaleDateString()
-  ].map(v => `"${(v||'').toString().replace(/"/g,'""')}"`));
+  ].map(v => {
+    let s = (v || '').toString();
+    // Guard against CSV/formula injection: a field opened in Excel/Sheets
+    // that starts with =, +, -, or @ would otherwise be run as a formula.
+    if (/^[=+\-@]/.test(s)) s = "'" + s;
+    return `"${s.replace(/"/g,'""')}"`;
+  }));
 
   const csv  = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
   const blob = new Blob([csv], { type: 'text/csv' });
@@ -907,7 +930,7 @@ function renderReviews() {
   list.innerHTML = [...reviews]
     .sort((a, b) => new Date(b.date || 0) - new Date(a.date || 0))
     .map(r => `
-      <div class="review-card ${r.approved ? 'approved' : 'pending'}" data-id="${r.id}">
+      <div class="review-card ${r.approved ? 'approved' : 'pending'}" data-id="${escHtml(r.id)}">
         <div class="rv-card-header">
           <span class="rv-card-name">${r.anonymous ? 'Anonymous' : (escHtml(r.customerName) || 'Unknown')}</span>
           <span class="rv-card-stars">${'★'.repeat(r.rating || 0)}${'☆'.repeat(5 - (r.rating || 0))}</span>
@@ -920,10 +943,10 @@ function renderReviews() {
             : '<span class="rv-pending-badge">Pending Approval</span>'}
         </div>
         <div class="rv-card-actions">
-          <button class="rv-publish-btn ${r.approved ? 'unpublish' : ''}" data-id="${r.id}">
+          <button class="rv-publish-btn ${r.approved ? 'unpublish' : ''}" data-id="${escHtml(r.id)}">
             ${r.approved ? 'Unpublish' : 'Approve &amp; Publish'}
           </button>
-          <button class="rv-edit-btn" data-id="${r.id}">Edit</button>
+          <button class="rv-edit-btn" data-id="${escHtml(r.id)}">Edit</button>
         </div>
       </div>`).join('');
 
@@ -1260,22 +1283,25 @@ function renderInquiries() {
   empty.style.display = 'none';
 
   container.innerHTML = list.map(i => `
-    <div class="inquiry-card status-${i.status}" data-id="${i.id}">
+    <div class="inquiry-card status-${safeClassToken(i.status)}" data-id="${escHtml(i.id)}">
       <div class="inq-card-header">
         <span class="inq-card-name">${escHtml(i.name)}</span>
-        <span class="inq-status-badge inq-status-${i.status}">${escHtml(i.status)}</span>
+        <span class="inq-status-badge inq-status-${safeClassToken(i.status)}">${escHtml(i.status)}</span>
       </div>
       <div class="inq-card-service">${escHtml(i.service) || 'General inquiry'}${i.eventDate ? ' &middot; ' + fmt(i.eventDate) : ''}${i.budget ? ' &middot; ' + escHtml(i.budget) : ''}</div>
       ${i.message ? `<div class="inq-card-meta">${escHtml(i.message.length > 100 ? i.message.slice(0, 100) + '…' : i.message)}</div>` : ''}
       <div class="inq-card-contact">
-        ${i.phone ? `<a href="tel:${encodeURIComponent(i.phone)}" onclick="event.stopPropagation()">${escHtml(i.phone)}</a>` : ''}
+        ${i.phone ? `<a href="tel:${encodeURIComponent(i.phone)}" class="inq-contact-link">${escHtml(i.phone)}</a>` : ''}
         ${i.phone && i.email ? ' &middot; ' : ''}
-        ${i.email ? `<a href="mailto:${encodeURIComponent(i.email)}" onclick="event.stopPropagation()">${escHtml(i.email)}</a>` : ''}
+        ${i.email ? `<a href="mailto:${encodeURIComponent(i.email)}" class="inq-contact-link">${escHtml(i.email)}</a>` : ''}
       </div>
     </div>`).join('');
 
   container.querySelectorAll('.inquiry-card').forEach(el => {
     el.addEventListener('click', () => openInquiryModal(el.dataset.id));
+  });
+  container.querySelectorAll('.inq-contact-link').forEach(el => {
+    el.addEventListener('click', e => e.stopPropagation());
   });
 }
 
