@@ -73,11 +73,33 @@ Every **December**, `holiday-effects.js` adds a `holiday-season` class to `<html
 
 ## Security
 
-- **CSP**: every HTML entry point (`index.html`, `feedback.html`, `dashboard.html`, `privacy.html`) sets a `Content-Security-Policy` meta tag (GitHub Pages can't set real HTTP headers). Keep the external-host allowlist (`fonts.googleapis.com`, `fonts.gstatic.com`, `formspree.io`, `api.jsonbin.io`) in sync if a new third party is added.
-- **XSS**: any user-entered text (order fields, reviews, inquiries) rendered via `innerHTML` MUST go through the `escHtml()` helper (defined in both `script.js` and `dashboard.js`). Never interpolate raw user/localStorage strings into a template literal destined for `innerHTML`.
+- **CSP**: every HTML entry point (`index.html`, `feedback.html`, `dashboard.html`, `privacy.html`) sets a `Content-Security-Policy` meta tag (GitHub Pages can't set real HTTP headers). Keep the external-host allowlist (`fonts.googleapis.com`, `fonts.gstatic.com`, `formspree.io`, `api.jsonbin.io`) in sync if a new third party is added. `img-src` is deliberately `'self' data: https:` (any HTTPS host), not narrowed to `'self'` — the dashboard's review "Photo URL" field is meant to hold an arbitrary external link the owner pastes in, so don't tighten this without checking that feature first.
+- **XSS — text AND attribute context**: any user-entered text (order fields, reviews, inquiries) rendered via `innerHTML` MUST go through the `escHtml()` helper (defined in both `script.js` and `dashboard.js`). This includes values placed inside an HTML *attribute* in a template literal (e.g. `data-id="${o.id}"`), not just text nodes — escHtml handles both since it escapes `"` and `'` too. For a value interpolated into a **class** attribute specifically (e.g. a status turned into a CSS class name), use `safeClassToken()` (dashboard.js) instead of escHtml — it reduces the value to `[a-z0-9-]` rather than HTML-entity-escaping it, which is the correct sanitization for a class token. Never interpolate raw user/localStorage/imported-JSON strings into a template literal destined for `innerHTML`, in any position.
+- **CSV export (dashboard.js `exportBtn` handler)**: guards against formula injection — any field value starting with `=`, `+`, `-`, or `@` gets a leading `'` prepended before quote-escaping, so Excel/Sheets won't execute it as a formula when the exported file is opened. Keep this guard if the export logic is ever touched.
+- **`JSON.parse()` on localStorage data**: use the `safeJsonParse(raw, fallback)` helper in `dashboard.js` (try/catch with a fallback), not a bare `JSON.parse(localStorage.getItem(...) || '[]')` — corrupted storage should degrade gracefully, not crash the whole dashboard on load.
 - **Dashboard auth**: password is SHA-256 hashed (`bf_pw_hash` in `localStorage`, via `hashPassword()`/Web Crypto), not plaintext. 5 failed attempts triggers a 60s lockout (`bf_login_attempts` / `bf_login_lockout_until`). This is still client-side-only auth — it raises the bar above a casual look in devtools, it is not server-side security.
 - **Cookie notice**: `cookie-consent.js` shows a one-time acknowledgement banner (no actual tracking exists to gate — see `privacy.html` for what's really stored).
-- Don't add inline `<script>`/`onclick=` handlers — the CSP `script-src` is `'self'` only (no `'unsafe-inline'`), so inline scripts are silently blocked. Any early-running logic (like the holiday date check) must live in its own `.js` file loaded as a blocking `<script src>` in `<head>`.
+- Don't add inline `<script>`/`onclick=` handlers — the CSP `script-src` is `'self'` only (no `'unsafe-inline'`), so inline scripts are silently blocked. Any early-running logic (like the holiday date check) must live in its own `.js` file loaded as a blocking `<script src>` in `<head>`. This isn't just a style rule: a real bug this way — `onclick="event.stopPropagation()"` on inquiry contact links was silently dead code, since CSP blocked it — so a dead inline handler can hide in plain sight; always wire interactivity through `addEventListener` in the `.js` file.
+
+### Security audit checklist (re-run this on any future round of changes)
+
+When asked for a thorough security audit of this codebase, check every function for all of the following — this is the standard this project uses, not just a one-off list:
+
+1. **XSS via `innerHTML`/`outerHTML`/`insertAdjacentHTML`** — every interpolated value escaped with `escHtml()`, in both text and attribute positions (don't assume attribute values are "already safe" just because text content nearby is escaped).
+2. **Class-attribute injection** — any value turned into a CSS class name goes through `safeClassToken()`, not `escHtml()` or an ad-hoc `.replace(/\s+/g,'-')` (which doesn't neutralize quotes).
+3. **CSV/formula injection** on any spreadsheet export — fields starting with `=`/`+`/`-`/`@` need the leading-`'` guard.
+4. **`JSON.parse()` safety** — every call on localStorage/imported/fetched data wrapped in try/catch (or `safeJsonParse()`) with a sane fallback, not left to throw.
+5. **Dead/inert inline event handlers** (`onclick=`, `onerror=`, etc.) that CSP silently blocks — these are functional bugs hiding as apparent code, not security holes, but they indicate something wasn't wired through `addEventListener` as it should be.
+6. **URL/redirect handling** — anything built from `location.search`/`location.hash`/form input used as an href, src, or passed to `fetch()` without validation; confirm `?theme=`/`?ref=`/`?service=`-style params are only ever compared with `===` or set via `.value`, never interpolated into HTML or a selector.
+7. **`eval`/`new Function`/string-argument `setTimeout`/`setInterval`** — should be zero occurrences anywhere in the codebase.
+8. **Hardcoded secrets** — API keys/tokens never hardcoded or logged to console (the JSONbin Master Key should only ever be sent as the `X-Master-Key` header to `api.jsonbin.io`).
+9. **CSP allowlist drift** — each page's `connect-src`/`form-action`/`script-src` allowlist should match exactly what that page actually calls, no more, no less (except `img-src`, see above).
+10. **`target="_blank"` links** — every one needs `rel="noopener noreferrer"` (not just `noopener`).
+11. **Form limits** — `maxlength` on text inputs/textareas, file-size checks on uploads; check hidden fields populated from URL params too (they can still pad a form submission even if they never reach the DOM unescaped).
+
+**What NOT to flag** (known, accepted tradeoffs for a static GitHub Pages site with no backend): missing CSRF protection (no server session to attack), the dashboard's auth being client-side-only (documented limitation, not a bug), `img-src` allowing arbitrary HTTPS hosts (needed for the review photo-URL feature).
+
+**Last full audit**: 2026-12-12, run as three parallel forked agents (script.js / dashboard.js / everything else). Findings and fixes are in the git history (`claude/floral-business-website-6fArg` branch around that date) — see commits "Fix dashboard.js findings from the function-by-function audit" and "Minor hardening from the latest security audit" for exactly what was found and changed.
 
 ## Dashboard architecture
 
