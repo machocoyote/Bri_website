@@ -1,6 +1,6 @@
 // Extract URL params
 const params = new URLSearchParams(location.search);
-document.getElementById('orderRef').value = params.get('ref') || '';
+document.getElementById('orderRef').value = (params.get('ref') || '').slice(0, 100);
 
 // Pre-select service if passed via ?service=
 const svcParam = params.get('service');
