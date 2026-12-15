@@ -266,8 +266,8 @@ function initHolidayNotice() {
         </div>
         <div class="mdn-body">
           <p>Full payment is required at time of booking to secure your arrangement. Orders placed after ${fmt} cannot be guaranteed.</p>
-          <p class="mdn-payment">After submitting this form, please send payment to confirm your order:<br>
-            <a href="PAYMENT_LINK_HERE" class="mdn-pay-link">PAYMENT_LINK_HERE</a>
+          <p class="mdn-payment">After submitting this form, please call or email us to arrange payment and confirm your order:<br>
+            <a href="tel:2163569761" class="mdn-pay-link">216-356-9761</a> &middot; <a href="mailto:beflourishedflorals@gmail.com" class="mdn-pay-link">beflourishedflorals@gmail.com</a>
           </p>
         </div>`;
       el.style.display = 'block';
@@ -285,8 +285,8 @@ initHolidayNotice();
   const el = document.getElementById('successPaymentReminder');
   if (!el || !activeNoticeHoliday) return;
   el.innerHTML = `
-    <strong>🌸 ${activeNoticeHoliday.name} reminder:</strong> To confirm your order, please send payment to:<br>
-    <a href="PAYMENT_LINK_HERE" class="mdn-pay-link">PAYMENT_LINK_HERE</a><br>
+    <strong>🌸 ${activeNoticeHoliday.name} reminder:</strong> To confirm your order, please call or email us to arrange payment:<br>
+    <a href="tel:2163569761" class="mdn-pay-link">216-356-9761</a> &middot; <a href="mailto:beflourishedflorals@gmail.com" class="mdn-pay-link">beflourishedflorals@gmail.com</a><br>
     <span style="font-size:0.82rem;opacity:0.75">Your arrangement is not reserved until payment is received.</span>`;
   el.style.display = 'block';
 })();
