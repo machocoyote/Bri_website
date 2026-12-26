@@ -108,6 +108,16 @@ html.holiday-season .fb-header .holiday-lights-strip {
   margin-bottom: 1rem;
 }
 
+/* The hero strip sits just under the fixed nav. When a seasonal promo
+   banner is also showing, the nav (and this strip) get pushed down by
+   the banner's height — keep it in sync instead of letting it drift
+   under the banner. See .has-banner .nav in styles.css for the values
+   this mirrors. */
+html.holiday-season body.has-banner .hero .holiday-lights-strip { top: 116px; }
+@media (max-width: 480px) {
+  html.holiday-season body.has-banner .hero .holiday-lights-strip { top: 142px; }
+}
+
 html.holiday-season .fb-header {
   position: relative;
 }
@@ -117,6 +127,7 @@ html.holiday-season .fb-header {
   height: 13px;
   margin-top: 3px;
   border-radius: 50% 50% 45% 45%;
+  background: currentColor;
   box-shadow: 0 0 6px 2px currentColor;
   animation: bulbTwinkle 2.6s ease-in-out infinite;
 }
