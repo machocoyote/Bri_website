@@ -41,12 +41,16 @@ git push -u origin claude/floral-business-website-6fArg
 | `holiday-effects.js` | Activates/deactivates `holiday-season`, renders falling snow, computes the Christmas order deadline shown in holiday copy |
 | `cookie-consent.js` | One-time privacy notice banner (no tracking cookies exist to actually gate — see privacy.html) |
 | `privacy.html` | Standalone privacy policy page, linked from both public footers |
+| `fonts.css` | Self-hosted `@font-face` declarations (Playfair Display, Cormorant Garamond, Lato — latin + latin-ext subsets only). Linked by every HTML entry point in place of the old Google Fonts CDN `<link>`. |
+| `fonts/` | The actual `.woff2` files `fonts.css` points to. Regenerate by re-fetching `https://fonts.googleapis.com/css2?family=...&display=swap` (spoof a modern Chrome User-Agent to get woff2) and downloading the `latin`/`latin-ext` subset URLs only — no other subset is needed for an English-language site. |
 | `CNAME` | `beflourishedflorals.com` |
 
 ## Key external services
 
 - **Formspree** — contact form (`ID: xeevnpgd`), feedback form (`ID: FEEDBACK_FORM_ID` placeholder in feedback.html — owner must replace)
 - **JSONbin.io** — free public bin stores approved reviews JSON array. Dashboard writes via `X-Master-Key` header (PUT). Homepage reads publicly (GET, no key). Bin ID placeholder `YOUR_JSONBIN_BIN_ID` in script.js must be replaced after setup.
+
+Fonts are **self-hosted** (see `fonts.css`/`fonts/` above) — the site makes no requests to Google Fonts or any other font CDN, so visitor IPs are never sent to Google just to render text. Formspree and JSONbin.io remain the only third parties, and only because the contact/review features genuinely depend on them (both documented in `privacy.html`). Don't reintroduce a Google Fonts `<link>`/`preconnect` without discussing it with the owner first.
 
 ## Brand / design system
 
@@ -73,7 +77,7 @@ Every **December**, `holiday-effects.js` adds a `holiday-season` class to `<html
 
 ## Security
 
-- **CSP**: every HTML entry point (`index.html`, `feedback.html`, `dashboard.html`, `privacy.html`) sets a `Content-Security-Policy` meta tag (GitHub Pages can't set real HTTP headers). Keep the external-host allowlist (`fonts.googleapis.com`, `fonts.gstatic.com`, `formspree.io`, `api.jsonbin.io`) in sync if a new third party is added. `img-src` is deliberately `'self' data: https:` (any HTTPS host), not narrowed to `'self'` — the dashboard's review "Photo URL" field is meant to hold an arbitrary external link the owner pastes in, so don't tighten this without checking that feature first.
+- **CSP**: every HTML entry point (`index.html`, `feedback.html`, `dashboard.html`, `privacy.html`) sets a `Content-Security-Policy` meta tag (GitHub Pages can't set real HTTP headers). `style-src`/`font-src` no longer allowlist `fonts.googleapis.com`/`fonts.gstatic.com` — fonts are self-hosted (see `fonts.css` above), so both are `'self'`-only now. Keep the external-host allowlist (`formspree.io`, `api.jsonbin.io`) in sync if a new third party is added. `img-src` is deliberately `'self' data: https:` (any HTTPS host), not narrowed to `'self'` — the dashboard's review "Photo URL" field is meant to hold an arbitrary external link the owner pastes in, so don't tighten this without checking that feature first.
 - **XSS — text AND attribute context**: any user-entered text (order fields, reviews, inquiries) rendered via `innerHTML` MUST go through the `escHtml()` helper (defined in both `script.js` and `dashboard.js`). This includes values placed inside an HTML *attribute* in a template literal (e.g. `data-id="${o.id}"`), not just text nodes — escHtml handles both since it escapes `"` and `'` too. For a value interpolated into a **class** attribute specifically (e.g. a status turned into a CSS class name), use `safeClassToken()` (dashboard.js) instead of escHtml — it reduces the value to `[a-z0-9-]` rather than HTML-entity-escaping it, which is the correct sanitization for a class token. Never interpolate raw user/localStorage/imported-JSON strings into a template literal destined for `innerHTML`, in any position.
 - **CSV export (dashboard.js `exportBtn` handler)**: guards against formula injection — any field value starting with `=`, `+`, `-`, or `@` gets a leading `'` prepended before quote-escaping, so Excel/Sheets won't execute it as a formula when the exported file is opened. Keep this guard if the export logic is ever touched.
 - **`JSON.parse()` on localStorage data**: use the `safeJsonParse(raw, fallback)` helper in `dashboard.js` (try/catch with a fallback), not a bare `JSON.parse(localStorage.getItem(...) || '[]')` — corrupted storage should degrade gracefully, not crash the whole dashboard on load.
