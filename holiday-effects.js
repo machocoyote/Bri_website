@@ -5,6 +5,16 @@
 //  steps). For testing, append ?theme=holiday or ?theme=evergreen to
 //  any page URL to force either mode regardless of the date.
 //
+//  Within December, copy moves through three phases so it never goes
+//  stale after Christmas while the lights/snow/decor stay up all month:
+//    - "christmas" (Dec 1–25): the original holiday copy/deadline.
+//    - "mix"       (Dec 26–28): a blended, lights-still-up / New Year's-
+//                   approaching tone — adds html.holiday-mix.
+//    - "nye"       (Dec 29–31): full New Year's Eve copy — adds
+//                   html.holiday-nye.
+//  Override with ?phase=christmas|mix|nye for testing (only meaningful
+//  while the holiday theme itself is active). See CLAUDE.md.
+//
 //  To restore the plain (non-holiday) site permanently: delete the
 //  holiday-theme.css <link> and this <script> tag from each HTML file,
 //  or check out the `evergreen-pre-holiday-2026` snapshot — see
@@ -13,17 +23,33 @@
 (function () {
   const params = new URLSearchParams(location.search);
   const override = params.get('theme');
+  const phaseOverride = params.get('phase');
 
   function isHolidaySeason() {
     return new Date().getMonth() === 11; // December only
+  }
+
+  function computePhase(dayOfMonth) {
+    if (dayOfMonth <= 25) return 'christmas';
+    if (dayOfMonth <= 28) return 'mix';
+    return 'nye';
   }
 
   const active = override === 'holiday'   ? true
                : override === 'evergreen' ? false
                : isHolidaySeason();
 
-  if (active) document.documentElement.classList.add('holiday-season');
+  const phase = ['christmas', 'mix', 'nye'].includes(phaseOverride)
+    ? phaseOverride
+    : computePhase(new Date().getDate());
+
+  if (active) {
+    document.documentElement.classList.add('holiday-season');
+    if (phase === 'mix') document.documentElement.classList.add('holiday-mix');
+    if (phase === 'nye') document.documentElement.classList.add('holiday-nye');
+  }
   window.__bfHolidayActive = active;
+  window.__bfHolidayPhase = active ? phase : null;
 })();
 
 // ── Confetti burst, called by script.js when a holiday-season order is
@@ -61,16 +87,19 @@ document.addEventListener('DOMContentLoaded', function () {
   // ── Compute this year's Christmas order deadline dynamically ──
   // Mirrors the Christmas entry's cutoffDays (3) in script.js's HOLIDAYS
   // array, so the hero/footer copy never needs a hand-updated date.
-  const CHRISTMAS_CUTOFF_DAYS = 3;
-  const today = new Date();
-  let christmas = new Date(today.getFullYear(), 11, 25);
-  if (christmas < today) christmas = new Date(today.getFullYear() + 1, 11, 25);
-  const deadline = new Date(christmas);
-  deadline.setDate(christmas.getDate() - CHRISTMAS_CUTOFF_DAYS);
-  const deadlineText = deadline.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
-  document.querySelectorAll('.holiday-deadline-text').forEach(function (el) {
-    el.textContent = deadlineText;
-  });
+  // Only meaningful in the "christmas" phase — the copy that shows it is
+  // hidden in "mix"/"nye", so skip the computation there too.
+  if (window.__bfHolidayPhase === 'christmas') {
+    const CHRISTMAS_CUTOFF_DAYS = 3;
+    const today = new Date();
+    const christmas = new Date(today.getFullYear(), 11, 25);
+    const deadline = new Date(christmas);
+    deadline.setDate(christmas.getDate() - CHRISTMAS_CUTOFF_DAYS);
+    const deadlineText = deadline.toLocaleDateString('en-US', { month: 'long', day: 'numeric' });
+    document.querySelectorAll('.holiday-deadline-text').forEach(function (el) {
+      el.textContent = deadlineText;
+    });
+  }
 
   // ── Falling snow — skipped entirely if the viewer prefers reduced motion ──
   if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

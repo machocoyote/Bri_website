@@ -33,6 +33,26 @@ html.holiday-season .evergreen-only       { display: none !important; }
 html.holiday-season .holiday-only-block   { display: block !important; }
 html.holiday-season .evergreen-only-block { display: none !important; }
 
+/* ── Within-December sub-phase toggles ──
+   Separate from the holiday/evergreen toggle above: these switch date-
+   sensitive copy (the Christmas deadline, "Dec 22" wording, etc.) across
+   three phases of December so it doesn't go stale after the 25th, while
+   decor (snow/lights/colors) stays up the whole month regardless. Phase
+   is computed by holiday-effects.js, which adds .holiday-mix or
+   .holiday-nye to <html> (neither present = the christmas phase). Each
+   element should carry ONLY one of these three classes — not also
+   .holiday-only-block — since that combination would conflict (see
+   CLAUDE.md). */
+.christmas-only-block, .mix-only-block, .nye-only-block { display: none !important; }
+.christmas-only,        .mix-only,       .nye-only       { display: none !important; }
+
+html.holiday-season:not(.holiday-mix):not(.holiday-nye) .christmas-only-block { display: block !important; }
+html.holiday-season:not(.holiday-mix):not(.holiday-nye) .christmas-only       { display: inline !important; }
+html.holiday-season.holiday-mix .mix-only-block { display: block !important; }
+html.holiday-season.holiday-mix .mix-only       { display: inline !important; }
+html.holiday-season.holiday-nye .nye-only-block { display: block !important; }
+html.holiday-season.holiday-nye .nye-only       { display: inline !important; }
+
 /* ── Hero re-tint ──
    The photo moves to ::before (its own layer) so it can slowly zoom
    (Ken Burns effect) independently of the color-tint gradients, which
@@ -176,8 +196,12 @@ html.holiday-season .snowfall { display: block; }
   50%      { margin-left: 28px; }
 }
 
-/* ── Shimmering gold tagline ── */
-html.holiday-season .hero-tagline.holiday-only-block {
+/* ── Shimmering gold tagline ──
+   Applies to all three phase variants of the hero eyebrow text (they
+   carry .hero-tagline-shimmer in addition to their own phase-toggle
+   class) rather than keying off a single toggle class, since an element
+   can only safely carry one phase-toggle class at a time. */
+html.holiday-season .hero-tagline.hero-tagline-shimmer {
   background: linear-gradient(100deg, var(--gold) 20%, #fff6de 50%, var(--gold) 80%);
   background-size: 220% auto;
   -webkit-background-clip: text;
@@ -299,7 +323,7 @@ html.holiday-season .nav-logo {
   .snowflake, .holiday-bulb, .holiday-sparkle { animation: none !important; }
   .snowfall { display: none !important; }
   html.holiday-season .hero::before { animation: none !important; }
-  html.holiday-season .hero-tagline.holiday-only-block {
+  html.holiday-season .hero-tagline.hero-tagline-shimmer {
     animation: fadeUp 1s 0.3s forwards !important;
     background: none;
     -webkit-background-clip: initial;
