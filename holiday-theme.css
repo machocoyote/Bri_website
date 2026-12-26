@@ -36,13 +36,15 @@ html.holiday-season .evergreen-only-block { display: none !important; }
 /* ── Within-December sub-phase toggles ──
    Separate from the holiday/evergreen toggle above: these switch date-
    sensitive copy (the Christmas deadline, "Dec 22" wording, etc.) across
-   three phases of December so it doesn't go stale after the 25th, while
-   decor (snow/lights/colors) stays up the whole month regardless. Phase
-   is computed by holiday-effects.js, which adds .holiday-mix or
-   .holiday-nye to <html> (neither present = the christmas phase). Each
-   element should carry ONLY one of these three classes — not also
-   .holiday-only-block — since that combination would conflict (see
-   CLAUDE.md). */
+   three phases of December so it doesn't go stale after the 25th. Snow
+   keeps falling and the lights stay up the whole month regardless of
+   phase — only their colors (and the hero tint/marquee/card accent,
+   further down this file) shift per phase, easing from Christmas
+   red/green toward a gold New Year's-Eve look. Phase is computed by
+   holiday-effects.js, which adds .holiday-mix or .holiday-nye to <html>
+   (neither present = the christmas phase). Each element should carry
+   ONLY one of these three classes — not also .holiday-only-block —
+   since that combination would conflict (see CLAUDE.md). */
 .christmas-only-block, .mix-only-block, .nye-only-block { display: none !important; }
 .christmas-only,        .mix-only,       .nye-only       { display: none !important; }
 
@@ -88,17 +90,56 @@ html.holiday-season .hero-overlay {
     );
 }
 
+/* mix (Dec 26-28): the Christmas green cools into gold — an afterglow
+   rather than a hard cut, red fades further into the background. */
+html.holiday-season.holiday-mix .hero-overlay {
+  background:
+    radial-gradient(ellipse at 70% 30%, rgba(201,160,90,0.55) 0%, transparent 60%),
+    radial-gradient(ellipse at 20% 80%, rgba(163,48,60,0.3) 0%, transparent 55%),
+    linear-gradient(
+      to bottom,
+      rgba(10,10,8,0.6) 0%,
+      rgba(10,10,8,0.22) 40%,
+      rgba(10,10,8,0.82) 100%
+    );
+}
+
+/* nye (Dec 29-31): full black-tie — green/red gone, a gold glow against
+   a near-black base with a cool champagne highlight for sparkle. */
+html.holiday-season.holiday-nye .hero-overlay {
+  background:
+    radial-gradient(ellipse at 70% 25%, rgba(232,200,136,0.45) 0%, transparent 55%),
+    radial-gradient(ellipse at 20% 85%, rgba(216,216,224,0.25) 0%, transparent 55%),
+    linear-gradient(
+      to bottom,
+      rgba(8,7,10,0.68) 0%,
+      rgba(8,7,10,0.28) 40%,
+      rgba(8,7,10,0.88) 100%
+    );
+}
+
 html.holiday-season .petal {
   background: var(--holiday-ice);
   opacity: 0.16;
 }
 
-/* ── Marquee accent ── */
+/* ── Marquee accent ──
+   Eases from Christmas green through a bronze afterglow (mix) to a
+   black-tie charcoal/gold strip (nye) — see the sub-phase note above. */
 html.holiday-season .marquee-wrap {
   background: var(--holiday-green);
 }
+html.holiday-season.holiday-mix .marquee-wrap {
+  background: #5a4323;
+}
+html.holiday-season.holiday-nye .marquee-wrap {
+  background: #18151a;
+}
 html.holiday-season .marquee-track span {
   color: var(--cream);
+}
+html.holiday-season.holiday-nye .marquee-track span {
+  color: #e8c75a;
 }
 html.holiday-season .marquee-dot {
   color: rgba(245,237,228,0.45) !important;
@@ -156,6 +197,20 @@ html.holiday-season .fb-header {
 .holiday-bulb:nth-child(4n+2) { color: #4fae6a; animation-delay: 0.45s; }
 .holiday-bulb:nth-child(4n+3) { color: #e8c75a; animation-delay: 0.9s;  }
 .holiday-bulb:nth-child(4n)   { color: #5ab7d6; animation-delay: 1.35s; }
+
+/* mix (Dec 26-28): keep the red and gold, cool the other two toward
+   champagne/ice — a genuine halfway point, not a hard cut. */
+html.holiday-season.holiday-mix .holiday-bulb:nth-child(4n+1) { color: #e8505c; }
+html.holiday-season.holiday-mix .holiday-bulb:nth-child(4n+2) { color: #e8c75a; }
+html.holiday-season.holiday-mix .holiday-bulb:nth-child(4n+3) { color: #f0d9a8; }
+html.holiday-season.holiday-mix .holiday-bulb:nth-child(4n)   { color: #cfd9e8; }
+
+/* nye (Dec 29-31): full black-tie — gold/champagne/ice-white, no red
+   or green. */
+html.holiday-season.holiday-nye .holiday-bulb:nth-child(4n+1) { color: #e8c75a; }
+html.holiday-season.holiday-nye .holiday-bulb:nth-child(4n+2) { color: #d8d8e0; }
+html.holiday-season.holiday-nye .holiday-bulb:nth-child(4n+3) { color: #f3e0b8; }
+html.holiday-season.holiday-nye .holiday-bulb:nth-child(4n)   { color: #eaf4f7; }
 
 @keyframes bulbTwinkle {
   0%, 100% { opacity: 0.45; transform: scale(0.9);  }
@@ -226,6 +281,15 @@ html.holiday-season .hero-tagline.hero-tagline-shimmer {
   opacity: 0;
   pointer-events: none;
   animation: holidaySparkleTwinkle 2.6s ease-in-out infinite;
+}
+
+html.holiday-season.holiday-mix .holiday-sparkle {
+  background: #f3dca0;
+  box-shadow: 0 0 7px 2px rgba(243,220,160,0.8);
+}
+html.holiday-season.holiday-nye .holiday-sparkle {
+  background: #fff0c2;
+  box-shadow: 0 0 8px 3px rgba(255,240,194,0.85);
 }
 
 @keyframes holidaySparkleTwinkle {
@@ -348,6 +412,12 @@ html.holiday-season .nav-logo {
 /* ── Holiday service card accent ── */
 html.holiday-season .holiday-service-card {
   border-color: var(--holiday-red-lt);
+}
+html.holiday-season.holiday-mix .holiday-service-card {
+  border-color: #d4976a;
+}
+html.holiday-season.holiday-nye .holiday-service-card {
+  border-color: #e8c75a;
 }
 
 @media (max-width: 480px) {

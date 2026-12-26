@@ -63,7 +63,12 @@ window.bfHolidayConfetti = function (container) {
   burst.className = 'holiday-confetti-burst';
   burst.setAttribute('aria-hidden', 'true');
 
-  const colors = ['#c9a05a', '#a3303c', '#1f4d3a', '#e8c888'];
+  const colorsByPhase = {
+    christmas: ['#c9a05a', '#a3303c', '#1f4d3a', '#e8c888'],
+    mix:       ['#c9a05a', '#e8505c', '#f0d9a8', '#cfd9e8'],
+    nye:       ['#e8c75a', '#d8d8e0', '#f3e0b8', '#eaf4f7'],
+  };
+  const colors = colorsByPhase[window.__bfHolidayPhase] || colorsByPhase.christmas;
   for (let i = 0; i < 24; i++) {
     const angle = Math.random() * Math.PI * 2;
     const dist = 40 + Math.random() * 70;
